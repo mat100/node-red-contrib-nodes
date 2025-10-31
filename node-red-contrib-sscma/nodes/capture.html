@@ -21,7 +21,16 @@
         <select id="node-input-storage">
             <option value="local" selected>Local(/userdata/Images)</option>
             <option value="external">External (SD Card)</option>
+            <option value="shm">Shared Memory (/dev/shm)</option>
         </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-keepLastImages">
+            <i class="fa fa-history"></i>
+            Keep last images
+        </label>
+        <input type="number" id="node-input-keepLastImages" min="0" value="0" />
+        <span style="color: #888; margin-left: 10px;">0 = unlimited, older images automatically deleted</span>
     </div>
     <div class="form-row" style="display: flex;">
         <label>
@@ -108,10 +117,11 @@
             durationUnit: { value: "1" }, // Default duration unit (1 means minutes)
             captureMode: { value: "periodic" }, // periodic or trigger
             startMode: { value: "immediate" }, // immediate or msg
+            keepLastImages: { value: 0 }, // 0 = unlimited, >0 = keep last N images
             client: { type: "sscma", required: true, label: RED._("sscma") },
         },
         inputs: 1,
-        outputs: 0,
+        outputs: 1,
         icon: "font-awesome/fa-camera",
         label: function () {
             return this.name || "capture";
@@ -148,6 +158,9 @@
             }
             if (this.durationUnit === undefined || this.durationUnit === null || this.durationUnit === "") {
                 $("#node-input-durationUnit").val("1");
+            }
+            if (this.keepLastImages === undefined || this.keepLastImages === null || this.keepLastImages === "") {
+                $("#node-input-keepLastImages").val(0);
             }
 
             function updateIntervalControlsEnablement() {
@@ -186,6 +199,14 @@ This is the `Capture Image` node for Seeed SenseCraft Model Assistant such as re
 
 Wire the camera node to the capture image node to enable capturing.
 
+### Output
+
+When an image is successfully saved, the node outputs a message with the following properties in `msg.payload`:
+-   **path**: Absolute path to the saved image
+-   **timestamp**: Unix timestamp when the image was captured
+-   **size**: Size of the image file in bytes
+-   **storage**: Storage type used (local, external, or shm)
+
 ### Parameters
 
 #### Configuration
@@ -196,6 +217,11 @@ Please select sscma for the client.
 
 -   **Local**: path: `/userdata/Images`
 -   **External**: Stored in SD card.
+-   **Shared Memory**: path: `/dev/shm/Images` (RAM-based temporary storage)
+
+#### Keep last images
+
+Limit the number of stored images. When set to a value greater than 0, only the most recent N images are kept, and older images are automatically deleted. Set to 0 for unlimited storage.
 
 #### Capture Mode
 
